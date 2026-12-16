@@ -432,47 +432,130 @@
     </main>
 
     <!-- Footer, Mobile Sticky CTA, WhatsApp, Countdown Script — mantidos iguais -->
-    <!-- Prova de funcionamento + Último concurso -->
-<section class="bg-[#06110b] py-10">
-  <div class="mx-auto max-w-5xl px-4">
-    <div class="grid gap-6 md:grid-cols-2">
+          <!-- Prova de funcionamento + Último concurso -->
+      <section class="bg-[#06110b] py-10">
+        <div class="mx-auto max-w-5xl px-4">
+          <div class="grid gap-6 md:grid-cols-2">
 
-      <!-- Prova de funcionamento -->
-      <div class="glass rounded-3xl p-6 text-center">
-        <p class="text-sm uppercase tracking-widest text-white/50">Prova de funcionamento</p>
-        <p id="total-acertos" class="mt-2 text-5xl font-black text-brand.lime">...</p>
-        <p class="mt-1 text-sm text-white/70">jogos acertados pela comunidade Mark6</p>
-      </div>
+            <!-- Prova de funcionamento -->
+            <div class="glass rounded-3xl p-6 text-center">
+              <p class="text-sm uppercase tracking-widest text-white/50">Prova de funcionamento</p>
+              <p id="total-acertos" class="mt-2 text-5xl font-black text-brand.lime">...</p>
+              <p class="mt-1 text-sm text-white/70">jogos acertados pela comunidade Mark6</p>
+            </div>
 
-      <!-- Último concurso oficial -->
-      <div class="glass rounded-3xl p-6 text-center">
-        <p class="text-sm uppercase tracking-widest text-white/50">Último concurso oficial</p>
-        <p id="concurso-numero" class="mt-2 text-xl font-black">Carregando...</p>
-        <div id="concurso-dezenas" class="mt-3 flex justify-center gap-2 flex-wrap"></div>
+            <!-- Último concurso oficial -->
+            <div class="glass rounded-3xl p-6 text-center">
+              <p class="text-sm uppercase tracking-widest text-white/50">Último concurso oficial</p>
+              <p id="concurso-numero" class="mt-2 text-xl font-black">Carregando...</p>
+              <div id="concurso-dezenas" class="mt-3 flex justify-center gap-2 flex-wrap"></div>
 
-        <!-- Legenda -->
-        <div class="mt-3 flex justify-center gap-4 text-xs text-white/70">
-          <div class="flex items-center gap-1">
-            <span class="inline-block w-3 h-3 rounded-sm" style="background:#a855f7;"></span> Fibonacci
-          </div>
-          <div class="flex items-center gap-1">
-            <span class="inline-block w-3 h-3 rounded-sm" style="background:#facc15;"></span> Primos
-          </div>
-          <div class="flex items-center gap-1">
-            <span class="inline-block w-3 h-3 rounded-sm" style="background:#06b6d4;"></span> Múltiplos de 3
+              <!-- Legenda -->
+              <div class="mt-3 flex justify-center gap-4 text-xs text-white/70">
+                <div class="flex items-center gap-1">
+                  <span class="inline-block w-3 h-3 rounded-sm" style="background:#a855f7;"></span> Fibonacci
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="inline-block w-3 h-3 rounded-sm" style="background:#facc15;"></span> Primos
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="inline-block w-3 h-3 rounded-sm" style="background:#06b6d4;"></span> Múltiplos de 3
+                </div>
+              </div>
+
+              <!-- Premiação -->
+              <div class="mt-4 space-y-1 text-xs text-white/80">
+                <p id="premio-sena">Sena: carregando...</p>
+                <p id="premio-quina">Quina: carregando...</p>
+                <p id="premio-quadra">Quadra: carregando...</p>
+              </div>
+            </div>
+
           </div>
         </div>
+      </section>
+    <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 
-        <!-- Premiação -->
-        <div class="mt-4 space-y-1 text-xs text-white/80">
-          <p id="premio-sena">Sena: carregando...</p>
-          <p id="premio-quina">Quina: carregando...</p>
-          <p id="premio-quadra">Quadra: carregando...</p>
-        </div>
-      </div>
+  const firebaseConfig = {
+    apiKey: "AIzaSyA9ccyTSDoWiqrwnq9K7nAEjeOHZahKIu0",
+    authDomain: "painel-megasena.firebaseapp.com",
+    projectId: "painel-megasena",
+    storageBucket: "painel-megasena.firebasestorage.app",
+    messagingSenderId: "924943702876",
+    appId: "1:924943702876:web:77929086c5addb13b37f99"
+  };
 
-    </div>
-  </div>
-</section></script>
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // ===== Prova de funcionamento (Firebase) =====
+  async function carregarAcertos() {
+    try {
+      const docRef = doc(db, "config", "global", "stats");
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        const total = snap.data().acertosAcumulados || 0;
+        const el = document.getElementById('total-acertos');
+        if (el) el.textContent = Number(total).toLocaleString('pt-BR');
+      }
+    } catch (e) {
+      console.error("Erro ao carregar acertos:", e);
+    }
+  }
+
+  // ===== Último concurso (API) =====
+  const FIBONACCI = new Set([1,2,3,5,8,13,21,34,55]);
+  const PRIMOS = new Set([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59]);
+
+  function getCategoria(n) {
+    if (FIBONACCI.has(n)) return 'fibonacci';
+    if (PRIMOS.has(n)) return 'primo';
+    if (n % 3 === 0) return 'multiplo3';
+    return 'normal';
+  }
+
+  function getEstilo(cat) {
+    const estilos = {
+      fibonacci: { bg: '#a855f7', color: '#ffffff' },
+      primo:     { bg: '#facc15', color: '#111827' },
+      multiplo3: { bg: '#06b6d4', color: '#ffffff' },
+      normal:    { bg: '#dbe4ff', color: '#111827' }
+    };
+    return estilos[cat] || estilos.normal;
+  }
+
+  async function carregarConcurso() {
+    try {
+      const res = await fetch('https://resultadomega.com.br/api/ultimo.json');
+      const data = await res.json();
+
+      document.getElementById('concurso-numero').textContent = `Concurso ${data.concurso}`;
+
+      const html = data.dezenas.map(n => {
+        const estilo = getEstilo(getCategoria(n));
+        return `<span style="background:${estilo.bg};color:${estilo.color};" class="rounded-lg px-3 py-1 text-sm font-bold">${String(n).padStart(2,'0')}</span>`;
+      }).join('');
+      document.getElementById('concurso-dezenas').innerHTML = html;
+
+      const formatar = (faixa, dados) => {
+        if (!dados) return `${faixa}: —`;
+        const valor = dados.rateio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const qtd = dados.ganhadores.toLocaleString('pt-BR');
+        return `${faixa}: ${valor} (${qtd} ganhador${dados.ganhadores !== 1 ? 'es' : ''})`;
+      };
+
+      document.getElementById('premio-sena').textContent   = formatar('Sena', data.premios?.['6']);
+      document.getElementById('premio-quina').textContent  = formatar('Quina', data.premios?.['5']);
+      document.getElementById('premio-quadra').textContent = formatar('Quadra', data.premios?.['4']);
+    } catch (e) {
+      console.error("Erro ao carregar concurso:", e);
+      document.getElementById('concurso-numero').textContent = 'Indisponível';
+    }
+  }
+  carregarAcertos();
+  carregarConcurso();
+</script>
   </body>
 </html>
