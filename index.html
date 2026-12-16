@@ -428,67 +428,54 @@
 
     <!-- Footer, Mobile Sticky CTA, WhatsApp, Countdown Script — mantidos iguais -->
     <script>
+// Classificação igual ao Mark6
+const FIBONACCI = new Set([1,2,3,5,8,13,21,34,55]);
+const PRIMOS = new Set([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59]);
+
+function getCategoria(n) {
+  if (FIBONACCI.has(n)) return 'fibonacci';
+  if (PRIMOS.has(n)) return 'primo';
+  if (n % 3 === 0) return 'multiplo3';
+  return 'normal';
+}
+
+function getEstilo(categoria) {
+  const estilos = {
+    fibonacci: { bg: '#a855f7', color: '#ffffff' },   // roxo
+    primo:     { bg: '#facc15', color: '#111827' },   // amarelo
+    multiplo3: { bg: '#06b6d4', color: '#ffffff' },   // ciano
+    normal:    { bg: '#dbe4ff', color: '#111827' }    // azul claro (padrão)
+  };
+  return estilos[categoria] || estilos.normal;
+}
+
 async function carregarDadosLanding() {
-  // ===== 1. Último concurso oficial =====
   try {
     const res = await fetch('https://resultadomega.com.br/api/ultimo.json');
-    if (!res.ok) throw new Error('API falhou');
+    if (!res.ok) throw new Error();
     const data = await res.json();
 
-    // Número do concurso
     document.getElementById('concurso-numero').textContent = `Concurso ${data.concurso}`;
 
-    // Dezenas (cores alternadas como no original)
-    const cores = [
-      'bg-purple-600',
-      'bg-yellow-400 text-black',
-      'bg-cyan-500',
-      'bg-white text-black',
-      'bg-purple-600',
-      'bg-white text-black'
-    ];
-    const dezenasHtml = data.dezenas.map((n, i) => {
-      const cor = cores[i % cores.length];
-      return `<span class="rounded-lg ${cor} px-3 py-1 text-sm font-bold">${String(n).padStart(2, '0')}</span>`;
+    const dezenasHtml = data.dezenas.map(n => {
+      const cat = getCategoria(n);
+      const estilo = getEstilo(cat);
+      return `<span style="background:${estilo.bg};color:${estilo.color};" class="rounded-lg px-3 py-1 text-sm font-bold">${String(n).padStart(2,'0')}</span>`;
     }).join('');
+
     document.getElementById('concurso-dezenas').innerHTML = dezenasHtml;
 
-    // Quadra
     const quadra = data.premios?.['4'];
     if (quadra) {
       const valor = quadra.rateio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
       const ganhadores = quadra.ganhadores.toLocaleString('pt-BR');
-      document.getElementById('concurso-quadra').textContent = 
-        `Quadra: ${valor} (${ganhadores} ganhadores)`;
+      document.getElementById('concurso-quadra').textContent = `Quadra: ${valor} (${ganhadores} ganhadores)`;
     }
   } catch (err) {
-    console.error('Erro ao carregar concurso:', err);
     document.getElementById('concurso-numero').textContent = 'Concurso indisponível';
-    document.getElementById('concurso-quadra').textContent = 'Não foi possível carregar a premiação';
   }
-
-  // ===== 2. Total de acertos (opcional - via JSON no repositório) =====
-  // Se quiser atualizar o número de acertos sem mexer no HTML toda vez,
-  // crie um arquivo dados.json na raiz do repositório com:
-  // { "acertos": 8228 }
-  // e descomente o bloco abaixo.
-  /*
-  try {
-    const resAcertos = await fetch('dados.json');
-    if (resAcertos.ok) {
-      const dados = await resAcertos.json();
-      if (dados.acertos) {
-        document.getElementById('total-acertos').textContent = 
-          dados.acertos.toLocaleString('pt-BR');
-      }
-    }
-  } catch (e) {
-    // mantém o valor padrão do HTML
-  }
-  */
 }
 
-// Executa assim que a página carregar
 document.addEventListener('DOMContentLoaded', carregarDadosLanding);
 </script>
   </body>
