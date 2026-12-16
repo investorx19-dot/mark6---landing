@@ -215,31 +215,29 @@
         </div>
       </section>
 
-      <!-- NOVO: Prova Rápida Real -->
-      <section class="bg-[#06110b] py-10">
-        <div class="mx-auto max-w-5xl px-4">
-          <div class="grid gap-6 md:grid-cols-2">
-            <div class="glass rounded-3xl p-6 text-center">
-              <p class="text-sm uppercase tracking-widest text-white/50">Prova de funcionamento</p>
-              <p class="mt-2 text-5xl font-black text-brand.lime">8.228</p>
-              <p class="mt-1 text-sm text-white/70">jogos acertados pela comunidade Mark6</p>
-            </div>
-            <div class="glass rounded-3xl p-6 text-center">
-              <p class="text-sm uppercase tracking-widest text-white/50">Último concurso oficial</p>
-              <p class="mt-2 text-xl font-black">Concurso 3088</p>
-              <div class="mt-3 flex justify-center gap-2">
-                <span class="rounded-lg bg-purple-600 px-3 py-1 text-sm font-bold">10</span>
-                <span class="rounded-lg bg-yellow-400 px-3 py-1 text-sm font-bold text-black">21</span>
-                <span class="rounded-lg bg-cyan-500 px-3 py-1 text-sm font-bold">24</span>
-                <span class="rounded-lg bg-white px-3 py-1 text-sm font-bold text-black">28</span>
-                <span class="rounded-lg bg-purple-600 px-3 py-1 text-sm font-bold">34</span>
-                <span class="rounded-lg bg-white px-3 py-1 text-sm font-bold text-black">44</span>
-              </div>
-              <p class="mt-3 text-xs text-white/60">Quadra: R$ 730,43 (2.750 ganhadores)</p>
-            </div>
-          </div>
+      <!-- NOVO: Prova Rápida Real (dinâmica) -->
+<section class="bg-[#06110b] py-10">
+  <div class="mx-auto max-w-5xl px-4">
+    <div class="grid gap-6 md:grid-cols-2">
+      <!-- Prova de funcionamento (mantém estático por enquanto) -->
+      <div class="glass rounded-3xl p-6 text-center">
+        <p class="text-sm uppercase tracking-widest text-white/50">Prova de funcionamento</p>
+        <p id="total-acertos" class="mt-2 text-5xl font-black text-brand.lime">8.228</p>
+        <p class="mt-1 text-sm text-white/70">jogos acertados pela comunidade Mark6</p>
+      </div>
+
+      <!-- Último concurso oficial (dinâmico) -->
+      <div class="glass rounded-3xl p-6 text-center">
+        <p class="text-sm uppercase tracking-widest text-white/50">Último concurso oficial</p>
+        <p id="concurso-numero" class="mt-2 text-xl font-black">Carregando...</p>
+        <div id="concurso-dezenas" class="mt-3 flex justify-center gap-2 flex-wrap">
+          <!-- preenchido pelo JS -->
         </div>
-      </section>
+        <p id="concurso-quadra" class="mt-3 text-xs text-white/60">Carregando premiação...</p>
+      </div>
+    </div>
+  </div>
+</section>
 
       <!-- Problem/Solution Section -->
       <section class="border-y border-white/5 bg-brand.soft/40 py-10">
@@ -429,5 +427,69 @@
     </main>
 
     <!-- Footer, Mobile Sticky CTA, WhatsApp, Countdown Script — mantidos iguais -->
+    <script>
+async function carregarDadosLanding() {
+  // ===== 1. Último concurso oficial =====
+  try {
+    const res = await fetch('https://resultadomega.com.br/api/ultimo.json');
+    if (!res.ok) throw new Error('API falhou');
+    const data = await res.json();
+
+    // Número do concurso
+    document.getElementById('concurso-numero').textContent = `Concurso ${data.concurso}`;
+
+    // Dezenas (cores alternadas como no original)
+    const cores = [
+      'bg-purple-600',
+      'bg-yellow-400 text-black',
+      'bg-cyan-500',
+      'bg-white text-black',
+      'bg-purple-600',
+      'bg-white text-black'
+    ];
+    const dezenasHtml = data.dezenas.map((n, i) => {
+      const cor = cores[i % cores.length];
+      return `<span class="rounded-lg ${cor} px-3 py-1 text-sm font-bold">${String(n).padStart(2, '0')}</span>`;
+    }).join('');
+    document.getElementById('concurso-dezenas').innerHTML = dezenasHtml;
+
+    // Quadra
+    const quadra = data.premios?.['4'];
+    if (quadra) {
+      const valor = quadra.rateio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const ganhadores = quadra.ganhadores.toLocaleString('pt-BR');
+      document.getElementById('concurso-quadra').textContent = 
+        `Quadra: ${valor} (${ganhadores} ganhadores)`;
+    }
+  } catch (err) {
+    console.error('Erro ao carregar concurso:', err);
+    document.getElementById('concurso-numero').textContent = 'Concurso indisponível';
+    document.getElementById('concurso-quadra').textContent = 'Não foi possível carregar a premiação';
+  }
+
+  // ===== 2. Total de acertos (opcional - via JSON no repositório) =====
+  // Se quiser atualizar o número de acertos sem mexer no HTML toda vez,
+  // crie um arquivo dados.json na raiz do repositório com:
+  // { "acertos": 8228 }
+  // e descomente o bloco abaixo.
+  /*
+  try {
+    const resAcertos = await fetch('dados.json');
+    if (resAcertos.ok) {
+      const dados = await resAcertos.json();
+      if (dados.acertos) {
+        document.getElementById('total-acertos').textContent = 
+          dados.acertos.toLocaleString('pt-BR');
+      }
+    }
+  } catch (e) {
+    // mantém o valor padrão do HTML
+  }
+  */
+}
+
+// Executa assim que a página carregar
+document.addEventListener('DOMContentLoaded', carregarDadosLanding);
+</script>
   </body>
 </html>
